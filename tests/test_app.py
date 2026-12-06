@@ -40,6 +40,21 @@ def test_nt009_move_xdescserv_e_finnfse():
                      descricao="x", dh_emi="2026-11-02T10:00:00-03:00")
     assert "<tpEmit>1</tpEmit><finNFSe>0</finNFSe><cLocEmi>" in xml
     assert "<cNBS>115021000</cNBS><xDescServ>x</xDescServ>" in xml
+    assert "</toma><indDest>0</indDest><serv>" in xml          # NT 009 v1.01 (E1235)
+    assert "<tpMoeda>220</tpMoeda><vFatura>2.00</vFatura><mecAFComexP>" in xml
+    assert "vServMoeda" not in xml
+
+
+def test_nt009_tira_inddest_do_grupo_ibscbs():
+    p, t = _exportacao()
+    t.ibscbs_json = '{"cIndOp": "100301", "indDest": "0", "CST": "000", "cClassTrib": "000001"}'
+    prod = montar_dps(p, t, ndps=1, valor="10", valor_moeda="2", competencia=date(2026, 10, 1),
+                      descricao="x", dh_emi="2026-11-02T10:00:00-03:00")
+    assert "<cIndOp>100301</cIndOp><indDest>0</indDest>" in prod and "</toma><indDest>" not in prod
+    p.ambiente = "homologacao"
+    nt = montar_dps(p, t, ndps=1, valor="10", valor_moeda="2", competencia=date(2026, 10, 1),
+                    descricao="x", dh_emi="2026-11-02T10:00:00-03:00")
+    assert nt.count("<indDest>") == 1 and "</toma><indDest>0</indDest><serv>" in nt
 
 
 def test_quebra_de_linha_do_navegador_vira_lf():

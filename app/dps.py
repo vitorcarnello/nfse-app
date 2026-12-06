@@ -9,7 +9,9 @@ Regras herdadas do PyNFSeNacional (validadas em produção):
   • MEI não envia tribFed — E0676.
   • ME/EPP usa pTotTribSN, nunca indTotTrib — E0712.
   • Leiaute NT 009 (produção restrita desde 20/10/2026): finNFSe vai para o infDPS e o
-    xDescServ passa para depois do cNBS.
+    xDescServ passa para depois do cNBS. Na v1.01, o indDest sai do grupo IBSCBS e vira
+    obrigatório no infDPS, logo depois do tomador (0 = o destinatário é o próprio tomador), e o
+    comExt troca o vServMoeda por nFatura/vFatura (ambos 0-1, depois do tpMoeda).
 """
 
 from __future__ import annotations
@@ -177,6 +179,8 @@ def montar_dps(p: Prestador, t: Tomador, *, ndps: int, valor, competencia: date,
         _el(toma, "fone", digitos(t.fone)[:20])
     if t.email.strip():
         _el(toma, "email", t.email.strip()[:80])
+    if nt009:
+        _el(inf, "indDest", str((ibs or {}).get("indDest", "0")))
 
     # serviço
     serv = _el(inf, "serv")
@@ -197,7 +201,11 @@ def montar_dps(p: Prestador, t: Tomador, *, ndps: int, valor, competencia: date,
         _el(ce, "mdPrestacao", t.md_prestacao)
         _el(ce, "vincPrest", t.vinc_prest)
         _el(ce, "tpMoeda", digitos(t.tp_moeda).zfill(3))
-        _el(ce, "vServMoeda", str(dec(valor_moeda)))
+        if nt009:
+            # v1.01: vServMoeda saiu; o valor na moeda estrangeira vai em vFatura (0-1).
+            _el(ce, "vFatura", str(dec(valor_moeda)))
+        else:
+            _el(ce, "vServMoeda", str(dec(valor_moeda)))
         _el(ce, "mecAFComexP", t.mec_af_comex_p.zfill(2))
         _el(ce, "mecAFComexT", t.mec_af_comex_t.zfill(2))
         _el(ce, "movTempBens", t.mov_temp_bens)
@@ -244,7 +252,8 @@ def montar_dps(p: Prestador, t: Tomador, *, ndps: int, valor, competencia: date,
         if str(ibs.get("indFinal", "")).strip():
             _el(g, "indFinal", str(ibs["indFinal"]))
         _el(g, "cIndOp", str(ibs["cIndOp"]))
-        _el(g, "indDest", str(ibs.get("indDest", "0")))
+        if not nt009:
+            _el(g, "indDest", str(ibs.get("indDest", "0")))
         tr = _el(_el(g, "valores"), "trib")
         gi = tr if nt009 else _el(tr, "gIBSCBS")
         _el(gi, "CST", str(ibs["CST"]))
