@@ -29,6 +29,9 @@ VERSAO_DPS = "1.01"
 VER_APLIC = "nfse-app-0.1"
 LEIAUTE_PRODUCAO = "20260209"
 LEIAUTE_NT009 = "20261020"
+# CSTs de IBS/CBS sem tributação a declarar (NT 009 v1.01, item 2.16): isenção, imunidade e não
+# incidência, tributação em documento específico.
+CST_SEM_TRIBUTACAO = {"400", "410", "820"}
 
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
          "setembro", "outubro", "novembro", "dezembro"]
@@ -251,7 +254,9 @@ def montar_dps(p: Prestador, t: Tomador, *, ndps: int, valor, competencia: date,
             _el(g, "finNFSe", str(ibs.get("finNFSe", "0")))
         if str(ibs.get("indFinal", "")).strip():
             _el(g, "indFinal", str(ibs["indFinal"]))
-        _el(g, "cIndOp", str(ibs["cIndOp"]))
+        # NT 009 v1.01: cIndOp é 0-1 e não pode ir quando o CST indica não tributação (E0859).
+        if not (nt009 and str(ibs["CST"]).strip() in CST_SEM_TRIBUTACAO):
+            _el(g, "cIndOp", str(ibs["cIndOp"]))
         if not nt009:
             _el(g, "indDest", str(ibs.get("indDest", "0")))
         tr = _el(_el(g, "valores"), "trib")

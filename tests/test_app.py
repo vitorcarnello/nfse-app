@@ -57,6 +57,21 @@ def test_nt009_tira_inddest_do_grupo_ibscbs():
     assert nt.count("<indDest>") == 1 and "</toma><indDest>0</indDest><serv>" in nt
 
 
+def test_nt009_sem_cindop_quando_cst_nao_tributa():
+    # Molde importado de uma nota do Emissor Nacional: exportação com CST 410 (E0859).
+    p, t = _exportacao()
+    t.ibscbs_json = ('{"finNFSe": "0", "indFinal": "0", "cIndOp": "100302", "indDest": "0", '
+                     '"CST": "410", "cClassTrib": "410004"}')
+    prod = montar_dps(p, t, ndps=1, valor="10", valor_moeda="2", competencia=date(2026, 10, 1),
+                      descricao="x", dh_emi="2026-11-02T10:00:00-03:00")
+    assert "<cIndOp>100302</cIndOp>" in prod and validar_xsd(prod) == []
+    p.ambiente = "homologacao"
+    nt = montar_dps(p, t, ndps=1, valor="10", valor_moeda="2", competencia=date(2026, 10, 1),
+                    descricao="x", dh_emi="2026-11-02T10:00:00-03:00")
+    assert "cIndOp" not in nt
+    assert "<IBSCBS><indFinal>0</indFinal><valores><trib><CST>410</CST><cClassTrib>410004" in nt
+
+
 def test_quebra_de_linha_do_navegador_vira_lf():
     # Textarea manda CRLF; o CR sai como &#13; e o SEFIN rejeita a assinatura (E0714).
     p, t = _exportacao()
