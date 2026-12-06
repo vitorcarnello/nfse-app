@@ -253,3 +253,27 @@ def test_avisa_quando_cnpj_do_certificado_difere_do_prestador(c, gerar_pfx):
     assert "O CNPJ do certificado (11222333000100) é diferente" in c.get("/config").text
     os.remove(igual)
     os.remove(outra)
+
+
+def test_consulta_de_dps_vai_sem_o_prefixo(monkeypatch):
+    """A homologação recusa /dps/DPS… (E2400 "deve conter 42 números")."""
+    pedidos = []
+
+    class Cliente:
+        def verificar_dps(self, i):
+            pedidos.append(i)
+            return True
+
+        def consultar_dps(self, i):
+            pedidos.append(i)
+            return "1" * 50
+
+        def consultar_nfse(self, chave):
+            return "<NFSe><nNFSe>7</nNFSe></NFSe>"
+
+    monkeypatch.setattr(sefin, "MOCK", False)
+    monkeypatch.setattr(sefin, "_cliente", lambda *a: Cliente())
+    numeros = "3529005" "2" "29770409000179" "00001" "000000000000004"   # 42 dígitos
+    r = sefin.dps_existente("homologacao", "3529005", "DPS" + numeros)
+    assert pedidos == [numeros, numeros]
+    assert r.ja_existia and r.numero == "7"

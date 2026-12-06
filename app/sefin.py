@@ -200,10 +200,13 @@ def dps_existente(ambiente: str, cod_mun: str, id_dps: str) -> Resultado | None:
     """Idempotência: se essa DPS já virou nota (ex.: timeout no envio anterior), devolve a nota."""
     if MOCK:
         return None
+    # A consulta /dps/{id} quer só os 42 dígitos: a homologação recusa o prefixo "DPS" (E2400),
+    # e a produção aceita os dois formatos.
+    numeros = id_dps.removeprefix("DPS")
     c = _cliente(ambiente, cod_mun)
-    if not c.verificar_dps(id_dps):
+    if not c.verificar_dps(numeros):
         return None
-    chave = c.consultar_dps(id_dps)
+    chave = c.consultar_dps(numeros)
     xml = c.consultar_nfse(chave) if chave else None
     num = re.search(r"<nNFSe>(\d+)</nNFSe>", xml or "")
     return Resultado(ok=True, chave=chave or "", numero=num.group(1) if num else "",
